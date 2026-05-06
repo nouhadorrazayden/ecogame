@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recycling Master | خبير إعادة التدوير</title>
+    <style>
+        :root {
+            --glass-color: linear-gradient(135deg, #66bb6a, #2e7d32);
+            --paper-color: linear-gradient(135deg, #42a5f5, #1565c0);
+            --plastic-color: linear-gradient(135deg, #ffca28, #f57f17);
+            --bg-color: #f0f4f8;
+            --text-dark: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* رأس الصفحة والمؤشرات */
+        .header {
+            text-align: center;
+            padding: 20px;
+            width: 100%;
+            background: white;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            min-width: 120px;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+
+        /* منطقة اللعب */
+        .game-world {
+            max-width: 1000px;
+            width: 95%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-grow: 1;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+            width: 100%;
+            background: rgba(255,255,255,0.5);
+            padding: 30px;
+            border-radius: 24px;
+            min-height: 200px;
+            margin-bottom: 40px;
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+
+        .item {
+            font-size: 45px;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease, opacity 0.3s ease;
+            touch-action: none; /* لمنع التمرير أثناء السحب في الموبايل */
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .item:active { transform: scale(1.3); cursor: grabbing; }
+
+        /* الحاويات */
+        .bins-container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            width: 100%;
+            padding-bottom: 50px;
+        }
+
+        .bin {
+            width: 180px;
+            height: 240px;
+            border-radius: 20px 20px 15px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .bin::before { /* الغطاء */
+            content: '';
+            position: absolute;
+            top: -10px;
+            width: 110%;
+            height: 25px;
+            background: inherit;
+            border-radius: 10px;
+            filter: brightness(0.8);
+        }
+
+        .bin-label {
+            color: white;
+            font-weight: bold;
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+            pointer-events: none;
+        }
+
+        .green { background: var(--glass-color); }
+        .blue { background: var(--paper-color); }
+        .yellow { background: var(--plastic-color); }
+
+        /* تأثيرات الحالة */
+        .bin.drag-over {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 30px rgba(0,0,0,0.2);
+        }
+
+        .correct-flash { animation: success-pulse 0.5s ease; }
+        @keyframes success-pulse {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(1.2); filter: brightness(1.5); }
+            100% { transform: scale(1.1); }
+        }
+
+        /* رسالة النجاح */
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-primary {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+
+        .btn-primary:hover { background: #2ecc71; transform: translateY(-3px); }
+
+        /* موبايل ريسبونسيف */
+        @media (max-width: 600px) {
+            .bins-container { gap: 10px; flex-wrap: wrap; }
+            .bin { width: 100px; height: 150px; }
+            .bin-label { font-size: 0.8rem; }
+            .item { font-size: 35px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2>بطل البيئة: تحدي الـ 40 عنصر 🌍</h2>
+        <div class="stats-container">
+            <div class="stat-card">
+                <span class="stat-label">النقاط</span>
+                <span id="score" class="stat-value">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">المتبقي</span>
+                <span id="remaining" class="stat-value">40</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">الأخطاء</span>
+                <span id="errors" class="stat-value">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-world">
+        <div class="items-grid" id="items-container">
+            </div>
+
+        <div class="bins-container">
+            <div class="bin green" data-type="glass">
+                <span class="bin-label">زجاج 🍾</span>
+            </div>
+            <div class="bin blue" data-type="paper">
+                <span class="bin-label">ورق 📄</span>
+            </div>
+            <div class="bin yellow" data-type="plastic">
+                <span class="bin-label">بلاستيك 🥤</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <h1 style="font-size: 4rem;">🎉 مذهل! 🎉</h1>
+        <p style="font-size: 1.5rem;">لقد أنقذت الكوكب بتدوير 40 عنصراً بنجاح!</p>
+        <button class="btn-primary" onclick="location.reload()">العب مرة أخرى 🔄</button>
+    </div>
+
+    <audio id="sound-success" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+
+    <script>
+        const container = document.getElementById('items-container');
+        const scoreEl = document.getElementById('score');
+        const remainingEl = document.getElementById('remaining');
+        const errorsEl = document.getElementById('errors');
+        const overlay = document.getElementById('overlay');
+        const soundSuccess = document.getElementById('sound-success');
+
+        let score = 0;
+        let errors = 0;
+        const totalItems = 40;
+
+        const assets = {
+            glass: ['🍾', '🍷', '🍸', '🏺', '🥛', '🧪', '🕶️', '🔮'],
+            paper: ['📄', '📑', '📦', '📜', '📰', '📂', '✉️', '🏷️'],
+            plastic: ['🥤', '🧴', '🛍️', '💳', '🪀', '🍼', '🧼', '🔋']
+        };
+
+        const types = Object.keys(assets);
+
+        // 1. توليد العناصر بشكل عشوائي ومنظم
+        function initGame() {
+            for (let i = 0; i < totalItems; i++) {
+                const type = types[Math.floor(Math.random() * types.length)];
+                const icon = assets[type][Math.floor(Math.random() * assets[type].length)];
+                
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.id = `item-${i}`;
+                item.draggable = true;
+                item.dataset.type = type;
+                item.innerText = icon;
+
+                // دعم السحب والإفلات للكمبيوتر
+                item.addEventListener('dragstart', handleDragStart);
+                
+                // دعم اللمس للموبايل (Touch Events)
+                item.addEventListener('touchstart', handleTouchStart, {passive: false});
+                item.addEventListener('touchmove', handleTouchMove, {passive: false});
+                item.addEventListener('touchend', handleTouchEnd);
+
+                container.appendChild(item);
+            }
+        }
+
+        // --- منطق السحب (Drag & Drop) ---
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id);
+        }
+
+        // --- منطق اللمس (Mobile Touch) ---
+        let activeTouchItem = null;
+
+        function handleTouchStart(e) {
+            activeTouchItem = e.target;
+            e.target.style.position = 'fixed';
+            e.target.style.zIndex = '1000';
+        }
+
+        function handleTouchMove(e) {
+            if (!activeTouchItem) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            activeTouchItem.style.left = touch.clientX - 25 + 'px';
+            activeTouchItem.style.top = touch.clientY - 25 + 'px';
+        }
+
+        function handleTouchEnd(e) {
+            if (!activeTouchItem) return;
+            
+            const touch = e.changedTouches[0];
+            activeTouchItem.style.display = 'none'; // مخفي مؤقتاً لمعرفة ما تحته
+            const elementUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const bin = elementUnder ? elementUnder.closest('.bin') : null;
+            
+            if (bin) {
+                processDrop(activeTouchItem, bin);
+            } else {
+                // إعادة العنصر لمكانه إذا لم يوضع في حاوية
+                activeTouchItem.style.position = 'static';
+                activeTouchItem.style.display = 'flex';
+            }
+            activeTouchItem = null;
+        }
+
+        // --- منطق الحاويات ---
+        document.querySelectorAll('.bin').forEach(bin => {
+            bin.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                bin.classList.add('drag-over');
+            });
+
+            bin.addEventListener('dragleave', () => bin.classList.remove('drag-over'));
+
+            bin.addEventListener('drop', (e) => {
+                e.preventDefault();
+                bin.classList.remove('drag-over');
+                const itemId = e.dataTransfer.getData('text/plain');
+                const draggedItem = document.getElementById(itemId);
+                processDrop(draggedItem, bin);
+            });
+        });
+
+        // --- معالجة النتيجة ---
+        function processDrop(item, bin) {
+            if (!item) return;
+
+            if (item.dataset.type === bin.dataset.type) {
+                // نجاح
+                score++;
+                item.style.transform = 'scale(0) rotate(360deg)';
+                item.style.opacity = '0';
+                bin.classList.add('correct-flash');
+                setTimeout(() => {
+                    item.remove();
+                    bin.classList.remove('correct-flash');
+                }, 400);
+                
+                // تحديث العدادات
+                scoreEl.innerText = score;
+                remainingEl.innerText = totalItems - score;
+                
+                // صوت نجاح خفيف
+                soundSuccess.currentTime = 0;
+                soundSuccess.play().catch(e => {});
+
+                if (score === totalItems) {
+                    setTimeout(() => overlay.style.display = 'flex', 600);
+                }
+            } else {
+                // فشل
+                errors++;
+                errorsEl.innerText = errors;
+                item.style.animation = 'shake 0.5s';
+                setTimeout(() => item.style.animation = '', 500);
+                alert("⚠️ خطأ! هذا العنصر مصنوع من " + getTypeName(item.dataset.type));
+            }
+        }
+
+        function getTypeName(type) {
+            const names = { glass: 'الزجاج', paper: 'الورق', plastic: 'البلاستيك' };
+            return names[type];
+        }
+
+        // إضافة تأثير الاهتزاز عند الخطأ
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); color: red; }
+                75% { transform: translateX(10px); color: red; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        initGame();
+    </script>
+</body>
+</html>
+Rédiger
+Écrire à Nour EL Houda Naimi
